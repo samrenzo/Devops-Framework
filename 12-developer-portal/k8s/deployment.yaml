@@ -1,0 +1,54 @@
+# deployment.yaml — serves portal/index.html via nginx:alpine. The
+# ConfigMap is generated at deploy time by deploy-portal.sh (which
+# substitutes NODE_IP and REPO_URL first) - not committed with real values
+# baked in, since those are environment-specific.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: portal
+  namespace: dev
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: portal
+  template:
+    metadata:
+      labels:
+        app: portal
+    spec:
+      containers:
+        - name: portal
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 50m
+              memory: 32Mi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 101   # nginx user in the alpine image
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - name: portal-html
+              mountPath: /usr/share/nginx/html
+      volumes:
+        - name: portal-html
+          configMap:
+            name: portal-html
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: portal
+  namespace: dev
+spec:
+  selector:
+    app: portal
+  ports:
+    - port: 80
+      targetPort: 80

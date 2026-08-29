@@ -1,0 +1,4 @@
+aws_region   = "ap-south-1"
+aws_profile  = "devops-platform"
+my_ip_cidr   = "203.0.113.5/32"
+public_demo  = false   # flip to true only for a live demo needing a real cert - see decision doc

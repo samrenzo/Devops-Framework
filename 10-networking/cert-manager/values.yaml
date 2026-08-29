@@ -1,0 +1,32 @@
+# values.yaml — jetstack/cert-manager. Runs THREE deployments (controller,
+# webhook, cainjector) by design - even trimmed, this is the heaviest
+# addition in this phase. If RAM is already tight from other phases, this is
+# the first thing to uninstall temporarily (see teardown.sh).
+
+resources:
+  requests:
+    cpu: 15m
+    memory: 32Mi
+  limits:
+    cpu: 50m
+    memory: 64Mi
+
+webhook:
+  resources:
+    requests:
+      cpu: 15m
+      memory: 32Mi
+    limits:
+      cpu: 50m
+      memory: 64Mi
+
+cainjector:
+  resources:
+    requests:
+      cpu: 15m
+      memory: 48Mi   # cainjector tends to want a bit more than the other two
+    limits:
+      cpu: 50m
+      memory: 96Mi
+
+installCRDs: true

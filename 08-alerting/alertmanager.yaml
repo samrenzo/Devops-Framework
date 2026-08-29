@@ -1,0 +1,41 @@
+# alertmanager.yaml — enables Alertmanager (Phase 7 set enabled: false to
+# keep this out of scope until now) and defines routing. Webhook URLs / SMTP
+# credentials are NOT in this file - see secrets.yaml.example. This file is
+# safe to commit; secrets.yaml (from the example) is gitignored.
+
+alertmanager:
+  enabled: true
+
+  resources:
+    requests:
+      cpu: 20m
+      memory: 32Mi
+    limits:
+      cpu: 50m
+      memory: 64Mi
+
+  persistence:
+    enabled: false   # alert state resetting on restart is an acceptable
+                      # trade-off here - this isn't a compliance audit trail
+
+  config:
+    global:
+      resolve_timeout: 5m
+
+    route:
+      receiver: default-receiver
+      group_by: ["alertname", "namespace"]
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 3h
+      routes:
+        - match:
+            severity: critical
+          receiver: default-receiver
+          repeat_interval: 1h   # critical alerts nag more often than warnings
+
+    receivers:
+      - name: default-receiver
+        # Actual webhook_url / smtp fields are injected via secrets.yaml at
+        # install time (helm upgrade ... -f alertmanager.yaml -f secrets.yaml)
+        # so nothing sensitive lives in this committed file.

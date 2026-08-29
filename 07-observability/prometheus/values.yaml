@@ -1,0 +1,70 @@
+# values.yaml — prometheus-community/prometheus chart (the plain chart, NOT
+# kube-prometheus-stack). kube-prometheus-stack bundles the Prometheus
+# Operator + CRDs + Alertmanager + node-exporter + kube-state-metrics as
+# separate heavy deployments and typically wants 1-2GB alone - too much for
+# a shared t3.micro. This plain chart gives us server + node-exporter +
+# kube-state-metrics without the Operator's controller/CRD overhead, and
+# every component below is trimmed hard.
+
+server:
+  retention: "6h"   # short on purpose - no room for long-term metrics storage
+  persistentVolume:
+    enabled: true
+    size: 1Gi        # small slice of the free-tier 30GB EBS budget
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+  # Annotation-based scrape config - matches the prometheus.io/scrape
+  # annotations added to the sample app's Deployment in Phase 4/7, no
+  # ServiceMonitor CRDs required.
+  extraScrapeConfigs: |
+    - job_name: 'kubernetes-pods'
+      kubernetes_sd_configs:
+        - role: pod
+      relabel_configs:
+        - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+          action: keep
+          regex: true
+        - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+          action: replace
+          target_label: __metrics_path__
+          regex: (.+)
+        - source_labels: [__address__, __meta_kubernetes_pod_annotation_prometheus_io_port]
+          action: replace
+          regex: ([^:]+)(?::\d+)?;(\d+)
+          replacement: $1:$2
+          target_label: __address__
+        - source_labels: [__meta_kubernetes_namespace]
+          target_label: namespace
+        - source_labels: [__meta_kubernetes_pod_name]
+          target_label: pod
+
+alertmanager:
+  enabled: false   # Phase 8 sets this up properly - not duplicating here
+
+nodeExporter:
+  enabled: true
+  resources:
+    requests:
+      cpu: 20m
+      memory: 32Mi
+    limits:
+      cpu: 50m
+      memory: 64Mi
+
+kube-state-metrics:
+  resources:
+    requests:
+      cpu: 20m
+      memory: 32Mi
+    limits:
+      cpu: 50m
+      memory: 64Mi
+
+pushgateway:
+  enabled: false   # not needed - the app is scraped directly

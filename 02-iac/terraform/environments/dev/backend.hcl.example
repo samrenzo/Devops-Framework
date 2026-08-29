@@ -1,0 +1,12 @@
+# backend.hcl - fill in with the outputs from ../../bootstrap after you run
+# `terraform apply` there. Load with:
+#   terraform init -backend-config=backend.hcl
+#
+# This file has no secrets (just names), but is gitignored anyway for hygiene -
+# copy this template and rename it once filled in.
+
+bucket         = "devops-platform-tfstate-CHANGE-ME-12345"  # from bootstrap output: state_bucket
+key            = "dev/vpc/terraform.tfstate"
+region         = "ap-south-1"
+dynamodb_table = "devops-platform-tf-locks"                  # from bootstrap output: lock_table
+encrypt        = true

@@ -1,0 +1,157 @@
+name: CI - sample app
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "03-containers/**"
+      - ".github/workflows/ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "03-containers/**"
+
+env:
+  AWS_REGION: ap-south-1
+  ECR_REPOSITORY: devops-platform/sample-app
+  IMAGE_TAG: ${{ github.sha }}
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 03-containers/app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Lint (flake8)
+        run: flake8 . --max-line-length=100 --exclude=tests
+
+      - name: Test (pytest)
+        run: pytest tests/ -v
+
+  sast-sca:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 03-containers/app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies (app + scanners)
+        run: |
+          pip install -r requirements.txt
+          pip install bandit pip-audit
+
+      - name: SAST - Bandit (scans our own code for insecure patterns)
+        run: bandit -r . -x ./tests -ll
+        # -ll: only fail on MEDIUM+ confidence/severity findings, to avoid
+        # drowning a small app in low-signal noise on day one.
+
+      - name: SCA - pip-audit (scans dependencies for known CVEs)
+        run: pip-audit -r requirements.txt
+        # Fails the job by default on any known vulnerability with a fix
+        # available - same "block on fixable findings" philosophy as Trivy.
+
+  build-scan-push:
+    needs: [lint-and-test, sast-sca]
+    runs-on: ubuntu-latest
+    # Only push on an actual merge to main - PRs build+scan but don't push,
+    # so a PR from a fork can't push images using this repo's credentials.
+    if: github.event_name == 'push'
+    permissions:
+      id-token: write   # for OIDC to AWS - see note below
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        working-directory: 03-containers
+        run: docker build -t "${{ env.ECR_REPOSITORY }}:${{ env.IMAGE_TAG }}" -f Dockerfile .
+
+      - name: Scan with Trivy (gate on HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          image-ref: "${{ env.ECR_REPOSITORY }}:${{ env.IMAGE_TAG }}"
+          severity: "HIGH,CRITICAL"
+          ignore-unfixed: true
+          exit-code: "1"
+          format: "table"
+
+      # OIDC federation: no long-lived AWS access keys stored as GitHub secrets.
+      # Role/trust policy set up in 05-cicd-gitops/terraform-oidc (Phase 5).
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_GHA_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to ECR
+        id: ecr-login
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Tag and push
+        run: |
+          ECR_URI="${{ steps.ecr-login.outputs.registry }}/${{ env.ECR_REPOSITORY }}"
+          # Tag is the git SHA only - the ECR repo has IMMUTABLE tags (Phase 3),
+          # so a reused tag like 'latest-dev' would fail after the first push.
+          docker tag "${{ env.ECR_REPOSITORY }}:${{ env.IMAGE_TAG }}" "$ECR_URI:${{ env.IMAGE_TAG }}"
+          docker push "$ECR_URI:${{ env.IMAGE_TAG }}"
+
+      - name: Update Helm values (GitOps trigger)
+        run: |
+          sed -i "s|tag: .*|tag: \"${{ env.IMAGE_TAG }}\"|" 04-kubernetes/helm/sample-app/values.yaml
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add 04-kubernetes/helm/sample-app/values.yaml
+          git commit -m "chore: bump sample-app image to ${{ env.IMAGE_TAG }}" || echo "No changes"
+          git push
+
+  dast:
+    needs: build-scan-push
+    runs-on: ubuntu-latest
+    # DAST runs against an EPHEMERAL container in the runner itself, not the
+    # live k3s cluster. Deliberate: the cluster's Security Group is locked to
+    # one IP (Phase 2/4 design), and opening it to GitHub's large, dynamic
+    # runner IP range just to let ZAP reach it would weaken that posture for
+    # marginal benefit - scanning the same image pre-deployment catches the
+    # same runtime behavior.
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image for DAST target
+        working-directory: 03-containers
+        run: docker build -t dast-target:latest -f Dockerfile .
+
+      - name: Run target container
+        run: |
+          docker run -d --name dast-target -p 8080:8080 dast-target:latest
+          for i in $(seq 1 15); do
+            curl -sf http://localhost:8080/healthz && break
+            sleep 2
+          done
+
+      - name: DAST - OWASP ZAP baseline scan
+        uses: zaproxy/action-baseline@v0.12.0
+        with:
+          target: "http://localhost:8080"
+          fail_action: false
+          # Baseline scan is passive-only (no active attack payloads) - safe
+          # to run every merge without risking the app's state. A full active
+          # scan is a deliberate, occasional exercise, not a per-commit gate.
+
+      - name: Stop target container
+        if: always()
+        run: docker rm -f dast-target || true

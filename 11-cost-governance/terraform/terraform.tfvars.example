@@ -1,0 +1,4 @@
+aws_region              = "ap-south-1"
+aws_profile             = "devops-platform"
+cloudtrail_bucket_name  = "devops-platform-cloudtrail-CHANGE-ME-12345"
+alert_email             = "you@example.com"

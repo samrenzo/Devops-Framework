@@ -1,0 +1,34 @@
+# require-resource-limits.yaml — rejects any pod that doesn't declare CPU/
+# memory requests and limits. On a free-tier single node, an unbounded pod
+# is the single easiest way to take the whole box down - this policy makes
+# that structurally impossible instead of relying on remembering to set it.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: require-resource-limits
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: check-resources
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaces:
+                - dev
+                - staging
+                - prod
+      validate:
+        message: "Containers must declare resources.requests and resources.limits (cpu + memory)"
+        pattern:
+          spec:
+            containers:
+              - resources:
+                  requests:
+                    cpu: "?*"
+                    memory: "?*"
+                  limits:
+                    cpu: "?*"
+                    memory: "?*"

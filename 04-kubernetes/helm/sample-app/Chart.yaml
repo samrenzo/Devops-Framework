@@ -1,0 +1,6 @@
+apiVersion: v2
+name: sample-app
+description: Helm chart for the devops-platform sample Flask app (from Phase 3)
+type: application
+version: 0.1.0
+appVersion: "v1"

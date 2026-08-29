@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>devops-platform — Developer Portal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --ok:#22c55e; --down:#ef4444; --pending:#f59e0b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+  header { padding: 2rem 1.5rem 1rem; border-bottom: 1px solid #334155; }
+  header h1 { margin:0; font-size:1.6rem; }
+  header p { color:var(--muted); margin:.3rem 0 0; }
+  main { max-width: 1000px; margin: 0 auto; padding: 1.5rem; }
+  section { margin-bottom: 2.2rem; }
+  section h2 { font-size:1.05rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); border-bottom:1px solid #334155; padding-bottom:.4rem; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .9rem; }
+  .card { background:var(--card); border:1px solid #334155; border-radius:10px; padding:1rem; }
+  .card h3 { margin:0 0 .4rem; font-size:1rem; }
+  .card p { color:var(--muted); font-size:.85rem; margin:.2rem 0 .6rem; }
+  .card a { color:var(--accent); text-decoration:none; font-size:.85rem; display:block; margin:.15rem 0; }
+  .card a:hover { text-decoration:underline; }
+  .pill { display:inline-block; padding:.15rem .55rem; border-radius:999px; font-size:.75rem; font-weight:600; }
+  .pill.ok { background:rgba(34,197,94,.15); color:var(--ok); }
+  .pill.down { background:rgba(239,68,68,.15); color:var(--down); }
+  .pill.pending { background:rgba(245,158,11,.15); color:var(--pending); }
+  code { background:#0b1220; padding:.1rem .35rem; border-radius:4px; font-size:.8rem; }
+  table { width:100%; border-collapse: collapse; font-size:.85rem; }
+  th, td { text-align:left; padding:.4rem .5rem; border-bottom:1px solid #334155; }
+  th { color:var(--muted); font-weight:600; }
+  footer { text-align:center; color:var(--muted); font-size:.8rem; padding:2rem 1rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>devops-platform</h1>
+  <p>Self-built Internal Developer Platform — portfolio piece + foundation for real projects. AWS Free Tier only.</p>
+</header>
+
+<main>
+
+  <section>
+    <h2>Service Catalog</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>sample-app <span id="health-pill" class="pill pending">checking…</span></h3>
+        <p>Flask app instrumented with Prometheus metrics, deployed via Helm + ArgoCD GitOps.</p>
+        <a href="#" id="health-link" target="_blank">/healthz</a>
+        <a href="REPO_URL/tree/main/03-containers" target="_blank">Dockerfile & source</a>
+        <a href="REPO_URL/tree/main/04-kubernetes/helm/sample-app" target="_blank">Helm chart</a>
+        <a href="REPO_URL/blob/main/.github/workflows/ci.yml" target="_blank">CI pipeline</a>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Tools</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>ArgoCD</h3>
+        <p>GitOps sync status for sample-app.</p>
+        <a href="https://NODE_IP:30443" target="_blank">Open (NodePort, self-signed)</a>
+      </div>
+      <div class="card">
+        <h3>Grafana</h3>
+        <p>Dashboards: request rate, latency, errors, node CPU/mem.</p>
+        <a href="#">kubectl -n observability port-forward svc/grafana 3000:80</a>
+      </div>
+      <div class="card">
+        <h3>Prometheus</h3>
+        <p>Metrics + alert rule status.</p>
+        <a href="#">kubectl -n observability port-forward svc/prometheus-server 9090:80</a>
+      </div>
+      <div class="card">
+        <h3>Alertmanager</h3>
+        <p>Active alerts + routing.</p>
+        <a href="#">kubectl -n observability port-forward svc/prometheus-alertmanager 9093:80</a>
+      </div>
+      <div class="card">
+        <h3>Vault</h3>
+        <p>Secrets (dev mode). Not exposed externally by design.</p>
+        <a href="#">kubectl -n vault port-forward svc/vault 8200:8200</a>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Runbooks</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>DR Drill</h3>
+        <p>Full node-loss rebuild runbook, with timing guidance.</p>
+        <a href="REPO_URL/blob/main/09-reliability/dr-drill.md" target="_blank">Read runbook</a>
+      </div>
+      <div class="card">
+        <h3>Chaos Experiments</h3>
+        <p>Pod-kill and resource-exhaustion scripts.</p>
+        <a href="REPO_URL/tree/main/09-reliability/chaos" target="_blank">View scripts</a>
+      </div>
+      <div class="card">
+        <h3>Governance Report</h3>
+        <p>Cost + policy compliance + audit trail generator.</p>
+        <a href="REPO_URL/blob/main/11-cost-governance/scripts/governance-report.sh" target="_blank">View script</a>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Decision Records</h2>
+    <table>
+      <tr><th>Phase</th><th>Decision</th></tr>
+      <tr><td>4 — Kubernetes</td><td><a href="REPO_URL/blob/main/04-kubernetes/decision-k3s-vs-eks.md" target="_blank">k3s vs EKS</a></td></tr>
+      <tr><td>6 — Secrets</td><td><a href="REPO_URL/blob/main/06-secrets-security/vault/design-decisions.md" target="_blank">Vault Agent Injector vs initContainer</a></td></tr>
+      <tr><td>9 — Reliability</td><td><a href="REPO_URL/blob/main/09-reliability/decision-reliability-scope.md" target="_blank">Backup/DR/chaos scope</a></td></tr>
+      <tr><td>10 — Networking</td><td><a href="REPO_URL/blob/main/10-networking/decision-mesh-and-tls.md" target="_blank">Service mesh & TLS trade-offs</a></td></tr>
+      <tr><td>11 — Cost/Governance</td><td><a href="REPO_URL/blob/main/11-cost-governance/decision-cost-tooling.md" target="_blank">Why not Kubecost</a></td></tr>
+      <tr><td>12 — Developer Portal</td><td><a href="REPO_URL/blob/main/12-developer-portal/decision-backstage-vs-lightweight.md" target="_blank">Why not Backstage</a></td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>Phase Status</h2>
+    <table id="phase-table">
+      <tr><th>#</th><th>Phase</th><th>Status</th></tr>
+    </table>
+  </section>
+
+</main>
+
+<footer>Built incrementally, phase by phase. See <a href="REPO_URL" style="color:var(--accent)">the repo</a> for the full build log.</footer>
+
+<script>
+  const NODE_IP = "NODE_IP"; // substituted at deploy time by deploy-portal.sh
+  const healthUrl = `https://sample-app.${NODE_IP}.nip.io/healthz`;
+  document.getElementById("health-link").href = healthUrl;
+
+  // mode: "no-cors" is used deliberately - the sample app (Phase 3) has no
+  // CORS headers configured, so a normal cross-origin fetch would be blocked
+  // by the browser regardless of whether the app is actually healthy. no-cors
+  // gives an "opaque" response we can't read the status code from, but we can
+  // still distinguish "request completed" (reachable) from "network error"
+  // (unreachable) - enough for a simple up/down pill without editing the app
+  // just for this portal.
+  fetch(healthUrl, { mode: "no-cors" })
+    .then(() => {
+      const pill = document.getElementById("health-pill");
+      pill.textContent = "reachable";
+      pill.className = "pill ok";
+    })
+    .catch(() => {
+      const pill = document.getElementById("health-pill");
+      pill.textContent = "unreachable";
+      pill.className = "pill down";
+    });
+
+  const phases = [
+    "Foundations","Cloud & IAM","IaC","Containers","Kubernetes","CI/CD & GitOps",
+    "Secrets & Security","Observability","Alerting","Reliability",
+    "Networking & Ingress","Cost & Governance","Developer Portal"
+  ];
+  const table = document.getElementById("phase-table");
+  phases.forEach((name, i) => {
+    const row = table.insertRow();
+    row.insertCell(0).textContent = i;
+    row.insertCell(1).textContent = name;
+    const statusCell = row.insertCell(2);
+    statusCell.innerHTML = '<span class="pill ok">done</span>'; // all 13 phases (0-12) complete as of this portal
+  });
+</script>
+
+</body>
+</html>

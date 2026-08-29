@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars and fill in. Gitignored - safe to put your real IP here.
+
+aws_region           = "ap-south-1"
+aws_profile          = "devops-platform"
+azs                  = ["ap-south-1a", "ap-south-1b"]
+enable_nat_instance  = false          # flip to true only when testing private egress
+my_ip_cidr           = "203.0.113.5/32"  # replace with: curl -s ifconfig.me

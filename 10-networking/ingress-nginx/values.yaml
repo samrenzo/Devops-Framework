@@ -1,0 +1,36 @@
+# values.yaml — ingress-nginx/ingress-nginx chart. Uses hostNetwork on the
+# single node instead of a NodePort or LoadBalancer Service - simplest path
+# to binding ports 80/443 directly without a NAT/NodePort range translation,
+# and there's only one node for this to schedule to anyway.
+
+controller:
+  hostNetwork: true
+  dnsPolicy: ClusterFirstWithHostNet
+
+  kind: DaemonSet   # semantically correct for hostNetwork on N nodes; here N=1
+  replicaCount: 1
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 90Mi
+    limits:
+      cpu: 150m
+      memory: 180Mi
+
+  service:
+    enabled: false   # no separate Service needed - hostNetwork binds the node's own ports directly
+
+  admissionWebhooks:
+    enabled: true     # validates Ingress resources at creation - lightweight, worth keeping
+    patch:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          cpu: 50m
+          memory: 64Mi
+
+  metrics:
+    enabled: true    # exposes /metrics - Prometheus (Phase 7) can scrape this too

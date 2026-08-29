@@ -1,0 +1,85 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-sample-app
+  labels:
+    app: {{ .Release.Name }}-sample-app
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-sample-app
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-sample-app
+      annotations:
+        # Annotation-based scrape discovery (not Prometheus Operator/
+        # ServiceMonitor CRDs) - deliberately the lighter-weight option for
+        # Phase 7's free-tier Prometheus install. See 07-observability/README.md.
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "{{ .Values.service.targetPort }}"
+        prometheus.io/path: "/metrics"
+    spec:
+      imagePullSecrets:
+        {{- toYaml .Values.imagePullSecrets | nindent 8 }}
+      {{- if .Values.vault.enabled }}
+      initContainers:
+        - name: vault-secret-fetch
+          image: curlimages/curl:8.7.1
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              SA_JWT=$(cat /var/run/secrets/kubernetes.io/serviceaccount/token)
+              VAULT_TOKEN=$(curl -s --request POST \
+                --data "{\"jwt\": \"$SA_JWT\", \"role\": \"{{ .Values.vault.role }}\"}" \
+                {{ .Values.vault.addr }}/v1/auth/kubernetes/login | \
+                sed -n 's/.*"client_token":"\([^"]*\)".*/\1/p')
+              curl -s --header "X-Vault-Token: $VAULT_TOKEN" \
+                {{ .Values.vault.addr }}/v1/secret/data/sample-app/config \
+                -o /vault-secrets/config.json
+              echo "Secret fetched to /vault-secrets/config.json"
+          volumeMounts:
+            - name: vault-secrets
+              mountPath: /vault-secrets
+      {{- end }}
+      containers:
+        - name: sample-app
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.service.targetPort }}
+          env:
+            - name: APP_ENV
+              value: {{ .Values.env.APP_ENV | quote }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.probes.liveness.path }}
+              port: {{ .Values.service.targetPort }}
+            initialDelaySeconds: {{ .Values.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.liveness.periodSeconds }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.probes.readiness.path }}
+              port: {{ .Values.service.targetPort }}
+            initialDelaySeconds: {{ .Values.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.probes.readiness.periodSeconds }}
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+          {{- if .Values.vault.enabled }}
+          volumeMounts:
+            - name: vault-secrets
+              mountPath: /vault-secrets
+              readOnly: true
+          {{- end }}
+      {{- if .Values.vault.enabled }}
+      volumes:
+        - name: vault-secrets
+          emptyDir: {}
+      {{- end }}

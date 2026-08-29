@@ -1,0 +1,29 @@
+# require-non-root.yaml — rejects any pod that doesn't explicitly set
+# runAsNonRoot: true. The sample app's Dockerfile (Phase 3) and Helm chart
+# (Phase 4) already comply - this policy proves that compliance is enforced,
+# not just assumed.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: require-non-root
+spec:
+  validationFailureAction: Enforce   # Enforce = block; Audit = log only
+  background: true
+  rules:
+    - name: check-non-root
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaces:
+                - dev
+                - staging
+                - prod
+      validate:
+        message: "Containers must set securityContext.runAsNonRoot: true"
+        pattern:
+          spec:
+            containers:
+              - securityContext:
+                  runAsNonRoot: true

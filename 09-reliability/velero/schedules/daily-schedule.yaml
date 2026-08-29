@@ -1,0 +1,17 @@
+# daily-schedule.yaml — automated daily backup, so recovery doesn't depend
+# on remembering to run backup-now.sh. Kept in Git like everything else here.
+apiVersion: velero.io/v1
+kind: Schedule
+metadata:
+  name: daily-backup
+  namespace: velero
+spec:
+  schedule: "0 2 * * *"   # 2am daily - low-traffic window for this project
+  template:
+    excludedNamespaces:
+      - kube-system
+      - kube-node-lease
+      - kube-public
+    ttl: 240h0m0s   # 10 days - balances recovery options against the
+                     # free-tier S3 budget (lifecycle rule in terraform also
+                     # hard-expires objects at 30 days as a backstop)

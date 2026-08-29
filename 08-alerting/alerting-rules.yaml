@@ -1,0 +1,66 @@
+# alerting-rules.yaml — passed as an additional -f to the same
+# prometheus-community/prometheus chart from Phase 7 (plain chart, so rules
+# live in serverFiles, not a PrometheusRule CRD - consistent with the
+# no-Operator choice made in Phase 7).
+
+serverFiles:
+  alerting_rules.yml:
+    groups:
+      - name: sample-app.rules
+        rules:
+          - alert: SampleAppHighErrorRate
+            expr: sum(rate(app_error_count[5m])) > 0.1
+            for: 2m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Sample app error rate is elevated"
+              description: "app_error_count rate has been above 0.1/s for 2+ minutes. Check /crash usage or a real bug."
+
+          - alert: SampleAppHighLatency
+            expr: histogram_quantile(0.95, sum(rate(app_request_latency_seconds_bucket[5m])) by (le)) > 1
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Sample app p95 latency above 1s"
+              description: "p95 request latency has exceeded 1 second for 5+ minutes."
+
+          - alert: SampleAppTargetDown
+            expr: up{job="kubernetes-pods", namespace="dev"} == 0
+            for: 2m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Sample app target is down"
+              description: "Prometheus can't scrape the sample app - it may be crashed or unschedulable."
+
+      - name: cluster.rules
+        rules:
+          - alert: PodCrashLooping
+            expr: increase(kube_pod_container_status_restarts_total[15m]) > 3
+            for: 0m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Pod {{ $labels.namespace }}/{{ $labels.pod }} is crash-looping"
+              description: "More than 3 restarts in 15 minutes."
+
+          - alert: NodeMemoryPressure
+            expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) > 0.90
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Node memory usage above 90%"
+              description: "Given the free-tier t3.micro's 1GB RAM, this is the early-warning line before OOM kills start (see Phase 6/7 RAM notes)."
+
+          - alert: ResourceQuotaNearLimit
+            expr: |
+              kube_resourcequota{type="used"} / kube_resourcequota{type="hard"} > 0.9
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Namespace {{ $labels.namespace }} quota '{{ $labels.resource }}' is over 90% used"
+              description: "Approaching the ResourceQuota set in Phase 4 - new pods may soon be rejected."

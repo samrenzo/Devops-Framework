@@ -1,0 +1,41 @@
+# values.yaml — grafana/loki-stack chart (Loki + Promtail bundled), single-
+# binary mode with filesystem storage. No S3/GCS backend, no distributed
+# mode - those are for scale we don't have and don't need for one node's logs.
+
+loki:
+  enabled: true
+  isDefault: false   # Prometheus is already set as Grafana's default datasource
+  persistence:
+    enabled: true
+    size: 1Gi          # another small slice of the free-tier EBS budget
+  config:
+    limits_config:
+      retention_period: 24h   # short - this is a demo/learning log store, not compliance archival
+    table_manager:
+      retention_deletes_enabled: true
+      retention_period: 24h
+  resources:
+    requests:
+      cpu: 30m
+      memory: 96Mi
+    limits:
+      cpu: 150m
+      memory: 192Mi
+
+promtail:
+  enabled: true
+  resources:
+    requests:
+      cpu: 20m
+      memory: 32Mi
+    limits:
+      cpu: 50m
+      memory: 64Mi
+  # DaemonSet - fine on a single node, just means "the one Promtail pod
+  # running on the one node," not a scaling concern here.
+
+grafana:
+  enabled: false   # we already installed Grafana separately - don't duplicate it
+
+prometheus:
+  enabled: false   # likewise - already installed separately

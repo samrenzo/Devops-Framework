@@ -1,0 +1,47 @@
+# values.yaml — Vault via the official HashiCorp Helm chart, in DEV MODE.
+#
+# IMPORTANT HONEST TRADE-OFF: dev mode means Vault runs in-memory, unsealed
+# automatically, with a root token printed to logs. This is NOT how you'd run
+# Vault in real production (you'd want Raft/Consul storage, auto-unseal via
+# KMS, and the root token rotated/revoked immediately). We're using dev mode
+# here purely because a real HA Vault cluster needs more RAM/nodes than a
+# single free-tier t3.micro has to give - and the goal of this phase is
+# learning the Kubernetes-auth integration pattern, not running a
+# production-grade secrets store. This trade-off is worth stating plainly in
+# an interview, same as the k3s-vs-EKS one.
+
+server:
+  dev:
+    enabled: true
+    devRootToken: "root-token-for-learning-only"  # never do this in real prod
+
+  standalone:
+    enabled: false  # dev mode implies standalone; explicit false avoids confusion
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 96Mi
+    limits:
+      cpu: 200m
+      memory: 192Mi
+
+  # No persistent volume in dev mode - data is in-memory and lost on restart.
+  # Fine for learning; would be a hard blocker for production.
+  dataStorage:
+    enabled: false
+
+  service:
+    type: ClusterIP  # internal only - the app talks to Vault, you don't need to
+
+injector:
+  # The Vault Agent Injector (mutating webhook that auto-injects sidecars) is
+  # the "normal" production pattern, but the webhook + sidecar per pod adds
+  # meaningful RAM overhead we don't have room for. We use a lighter approach
+  # instead: an initContainer in the app's own Helm chart does one Vault API
+  # call at pod startup. See 04-kubernetes/helm/sample-app for that.
+  enabled: false
+
+ui:
+  enabled: true
+  serviceType: ClusterIP  # access via port-forward, not exposed publicly

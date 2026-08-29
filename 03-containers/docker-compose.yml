@@ -1,0 +1,22 @@
+# docker-compose.yml — local dev/test only. Not used in later K8s phases,
+# but handy for quickly sanity-checking a build before pushing anywhere.
+#
+# Usage:
+#   docker compose up --build
+#   curl http://localhost:8080/healthz
+
+services:
+  sample-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: devops-platform/sample-app:local
+    ports:
+      - "8080:8080"
+    environment:
+      APP_ENV: local
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz')"]
+      interval: 10s
+      timeout: 3s
+      retries: 3

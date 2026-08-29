@@ -1,0 +1,48 @@
+# values.yaml — grafana/grafana chart, minimal single replica.
+
+replicas: 1
+
+resources:
+  requests:
+    cpu: 30m
+    memory: 64Mi
+  limits:
+    cpu: 100m
+    memory: 128Mi
+
+persistence:
+  enabled: false   # dashboards are provisioned as code below - nothing
+                    # manually created in the UI needs to survive a restart
+
+adminUser: admin
+adminPassword: "admin-change-me"   # change after first login; fine for a
+                                    # free-tier learning cluster not exposed publicly
+
+service:
+  type: ClusterIP   # access via port-forward, same pattern as ArgoCD/Vault
+
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        url: http://prometheus-server.observability.svc.cluster.local
+        access: proxy
+        isDefault: true
+
+dashboardProviders:
+  dashboardproviders.yaml:
+    apiVersion: 1
+    providers:
+      - name: default
+        orgId: 1
+        folder: ""
+        type: file
+        disableDeletion: false
+        editable: true
+        options:
+          path: /var/lib/grafana/dashboards/default
+
+dashboardsConfigMaps:
+  default: "sample-app-dashboard"

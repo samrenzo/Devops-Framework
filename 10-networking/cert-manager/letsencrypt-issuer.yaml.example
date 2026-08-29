@@ -1,0 +1,19 @@
+# letsencrypt-issuer.yaml.example — ONLY works if terraform's public_demo=true
+# (Security Group open to 0.0.0.0/0 on 80/443) AND you have a real domain
+# pointed at the node's public IP. Copy to letsencrypt-issuer.yaml, fill in
+# your email, and apply only when you've made that deliberate trade-off -
+# see ../decision-mesh-and-tls.md.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-prod
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    email: you@example.com
+    privateKeySecretRef:
+      name: letsencrypt-prod-key
+    solvers:
+      - http01:
+          ingress:
+            ingressClassName: nginx

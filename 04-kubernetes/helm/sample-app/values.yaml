@@ -1,0 +1,44 @@
+# values.yaml — defaults sized for a single t3.micro node. Override per-env
+# with -f values-staging.yaml / -f values-prod.yaml if you want to diverge later.
+
+replicaCount: 1
+
+image:
+  repository: CHANGE_ME.dkr.ecr.ap-south-1.amazonaws.com/devops-platform/sample-app
+  tag: "v1"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets:
+  - name: ecr-pull-secret
+
+service:
+  type: NodePort
+  port: 80
+  targetPort: 8080
+  nodePort: 30080
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 150m
+    memory: 128Mi
+
+probes:
+  liveness:
+    path: /healthz
+    initialDelaySeconds: 5
+    periodSeconds: 10
+  readiness:
+    path: /readyz
+    initialDelaySeconds: 3
+    periodSeconds: 5
+
+env:
+  APP_ENV: dev
+
+vault:
+  enabled: false  # Phase 6 - flip true after Vault + k8s auth are configured
+  addr: "http://vault.vault.svc.cluster.local:8200"
+  role: "sample-app"

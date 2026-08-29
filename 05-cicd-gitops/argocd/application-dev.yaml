@@ -1,0 +1,34 @@
+# application-dev.yaml — tells ArgoCD: watch this repo/path, keep the cluster
+# in sync with it automatically. This IS the GitOps loop: CI (Phase 5's
+# ci.yml) commits a new image tag to values.yaml -> ArgoCD notices the Git
+# diff -> ArgoCD applies it to the cluster. No human runs `helm upgrade`.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sample-app-dev
+  namespace: argocd
+spec:
+  project: default
+
+  source:
+    # CHANGE_ME: your fork/repo URL
+    repoURL: https://github.com/CHANGE_ME/devops-platform.git
+    targetRevision: main
+    path: 04-kubernetes/helm/sample-app
+    helm:
+      valueFiles:
+        - values.yaml
+      parameters:
+        - name: env.APP_ENV
+          value: dev
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: dev
+
+  syncPolicy:
+    automated:
+      prune: true      # remove resources deleted from Git
+      selfHeal: true    # revert manual kubectl changes that drift from Git
+    syncOptions:
+      - CreateNamespace=false   # namespace already created by Phase 4's manifest

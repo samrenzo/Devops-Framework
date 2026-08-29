@@ -1,0 +1,68 @@
+# sample-app-dashboard-configmap.yaml — dashboard defined as code (not
+# clicked together in the UI) so it survives a Grafana restart with
+# persistence disabled, and so it's reviewable in a PR like everything else.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sample-app-dashboard
+  namespace: observability
+  labels:
+    grafana_dashboard: "1"
+data:
+  sample-app.json: |
+    {
+      "title": "Sample App",
+      "uid": "sample-app-overview",
+      "timezone": "utc",
+      "schemaVersion": 39,
+      "panels": [
+        {
+          "type": "timeseries",
+          "title": "Request rate by status",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+          "targets": [
+            {
+              "expr": "sum(rate(app_request_count[5m])) by (status)",
+              "legendFormat": "{{status}}"
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "p95 latency (seconds)",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.95, sum(rate(app_request_latency_seconds_bucket[5m])) by (le, path))",
+              "legendFormat": "{{path}}"
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Error rate",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+          "targets": [
+            {
+              "expr": "sum(rate(app_error_count[5m]))",
+              "legendFormat": "errors/sec"
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Node CPU / memory (from node-exporter)",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+          "targets": [
+            {
+              "expr": "1 - avg(rate(node_cpu_seconds_total{mode=\"idle\"}[5m]))",
+              "legendFormat": "cpu utilization"
+            },
+            {
+              "expr": "1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)",
+              "legendFormat": "memory utilization"
+            }
+          ]
+        }
+      ]
+    }

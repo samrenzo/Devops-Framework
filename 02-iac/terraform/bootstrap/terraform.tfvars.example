@@ -1,0 +1,6 @@
+# Copy this file to terraform.tfvars and fill in real values.
+# terraform.tfvars is gitignored — never commit it if it contains anything sensitive.
+
+aws_region        = "ap-south-1"          # pick your preferred free-tier-eligible region
+aws_profile        = "devops-platform"
+state_bucket_name  = "devops-platform-tfstate-CHANGE-ME-12345"  # must be globally unique

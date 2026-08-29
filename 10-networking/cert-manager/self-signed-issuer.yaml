@@ -1,0 +1,36 @@
+# self-signed-issuer.yaml — the default TLS mechanism for this phase (see
+# decision-mesh-and-tls.md). A two-step self-signed setup: a root
+# self-signed Issuer, then a CA Certificate from it, then a second Issuer
+# that uses that CA - this is the standard cert-manager pattern for a local
+# trusted CA, not a shortcut.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: selfsigned-bootstrap
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: devops-platform-ca
+  namespace: cert-manager
+spec:
+  isCA: true
+  commonName: devops-platform-ca
+  secretName: devops-platform-ca-secret
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: selfsigned-bootstrap
+    kind: ClusterIssuer
+    group: cert-manager.io
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: devops-platform-ca-issuer
+spec:
+  ca:
+    secretName: devops-platform-ca-secret
